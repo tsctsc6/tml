@@ -1,23 +1,23 @@
+use anyhow::Context as _;
 use argon2::{
     Argon2, PasswordHash, PasswordHasher as _, PasswordVerifier,
 };
+use tml_application::app_trait::password_hasher;
 
 #[derive(Clone)]
 pub struct PasswordHasher;
 
-impl tml_application::app_trait::password_hasher::Trait for PasswordHasher {
+impl password_hasher::Trait for PasswordHasher {
     fn hash_password(
         &self,
         password: &str,
-    ) -> Result<String, tml_application::app_trait::password_hasher::Error> {
+    ) -> Result<String, password_hasher::Error> {
         // Configurate Argon2id and use default arguments(m, t, p).
         let argon2 = Argon2::default();
 
         let password_hash = argon2
             .hash_password(password.as_bytes())
-            .map_err(|e| {
-                tml_application::app_trait::password_hasher::Error::HashingError(e.to_string())
-            })?;
+            .context("Calculate password hash failed")?;
 
         Ok(password_hash.to_string())
     }
@@ -26,24 +26,20 @@ impl tml_application::app_trait::password_hasher::Trait for PasswordHasher {
         &self,
         password_input: &str,
         stored_hash_string: &str,
-    ) -> Result<(), tml_application::app_trait::password_hasher::Error> {
+    ) -> Result<(), password_hasher::Error> {
         // Parse the PHC format string.
         // Algorithm, arguments(m, t, p) and salt are all included in the PHC string.
-        let parsed_hash = PasswordHash::new(stored_hash_string).map_err(|e| {
-            tml_application::app_trait::password_hasher::Error::HashingError(e.to_string())
-        })?;
+        let parsed_hash = PasswordHash::new(stored_hash_string).context("Parse stored hash string failed")?;
 
         // Verify the input password.
         // Argon2::default() will be covered by parsed_hash.
         match Argon2::default().verify_password(password_input.as_bytes(), &parsed_hash) {
             Ok(_) => Ok(()),
             Err(argon2::password_hash::Error::PasswordInvalid) => {
-                Err(tml_application::app_trait::password_hasher::Error::InvalidPassword)
+                Err(password_hasher::Error::PasswordInvalid)
             }
             Err(e) => {
-                return Err(
-                    tml_application::app_trait::password_hasher::Error::HashingError(e.to_string()),
-                );
+                Err(e).context("Verify password failed")?
             }
         }
     }

@@ -55,11 +55,11 @@ pub async fn handle(
                     }
                 }
                 login::Error::PasswordHasherError(error) => {
-                    if let app_trait::password_hasher::Error::InvalidPassword = error {
+                    if let app_trait::password_hasher::Error::PasswordInvalid = error {
                         return (
                             StatusCode::OK,
                             Json(UnitizedResponseBody::failed(Some(
-                                "Invalid password".into(),
+                                "Password invalid".into(),
                             ))),
                         );
                     }

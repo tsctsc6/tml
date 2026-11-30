@@ -1,3 +1,4 @@
+use anyhow::Context as _;
 use meilisearch_sdk::{client::Client, search::SearchResults};
 use tml_application::{
     app_trait::search_engine,
@@ -49,9 +50,7 @@ impl search_engine::Trait for SearchEngine {
             .with_page(page)
             .execute()
             .await
-            .map_err(|e| -> search_engine::Error {
-                search_engine::Error::Unknown(e.to_string())
-            })?;
+            .context("Search MusicInfo failed")?;
 
         // Because use
         // `.with_show_matches_position(true).with_hits_per_page()`

@@ -1,3 +1,4 @@
+use anyhow::Context as _;
 use sea_orm::{DatabaseConnection, DatabaseTransaction, TransactionTrait as _};
 use tml_application::app_trait::tx_context::{self, Error, TxConnection, TxManager};
 
@@ -26,7 +27,7 @@ impl TxManager for SeaOrmTxManager {
             .db
             .begin()
             .await
-            .map_err(|e| Error::Unknown(e.to_string()))?;
+            .context("Begin transaction failed")?;
         Ok(SeaOrmTxConnection { tx })
     }
 
@@ -63,7 +64,7 @@ impl TxManager for SeaOrmTxManager {
             .db
             .begin_with_config(isolation_level, access_mode)
             .await
-            .map_err(|e| Error::Unknown(e.to_string()))?;
+            .context("Begin transaction failed")?;
         Ok(SeaOrmTxConnection { tx })
     }
 
@@ -71,13 +72,15 @@ impl TxManager for SeaOrmTxManager {
         tx.tx
             .commit()
             .await
-            .map_err(|e| Error::Unknown(e.to_string()))
+            .context("Commit transaction failed")?;
+        Ok(())
     }
 
     async fn rollback(&self, tx: Self::Tx) -> Result<(), Error> {
         tx.tx
             .rollback()
             .await
-            .map_err(|e| Error::Unknown(e.to_string()))
+            .context("Rollback transaction failed")?;
+        Ok(())
     }
 }

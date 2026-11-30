@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("{0}")]
-    JwtError(String),
+    #[error("Internal error: {0:#}")]
+    InternalError(#[from] anyhow::Error),
 }
 
 #[derive(Debug, Serialize, Deserialize)]
