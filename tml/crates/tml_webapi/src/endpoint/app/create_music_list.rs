@@ -70,7 +70,7 @@ pub async fn handle(
                             ))),
                         );
                     }
-                    create_music_list::repository::Error::Unknown(_) => {
+                    _ => {
                         return (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             Json(UnitizedResponseBody::failed(None)),

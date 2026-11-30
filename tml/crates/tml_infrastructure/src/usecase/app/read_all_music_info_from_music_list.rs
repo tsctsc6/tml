@@ -1,4 +1,5 @@
 use crate::entity::app::{music_info, music_info_music_list, music_list};
+use anyhow::Context as _;
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter as _, QueryOrder as _, QuerySelect as _};
 use tml_application::usecase::app::read_all_music_info_from_music_list;
 
@@ -38,15 +39,12 @@ impl read_all_music_info_from_music_list::repository::Trait for Repository {
         }
 
         let result = select
-            .find_also_related(music_info::Entity)
+            .find_both_related(music_info::Entity)
             .all(&self.db)
             .await
-            .map_err(|e| {
-                read_all_music_info_from_music_list::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query music_info from music_list failed")?
             .into_iter()
             .map(|(music_list_music_info, music_info)| {
-                let music_info = music_info.expect("music_info should exist via foreign key");
                 (
                     tml_domain::model::app::music_info_music_list::Model {
                         music_list_id: music_list_music_info.music_list_id,
@@ -68,9 +66,7 @@ impl read_all_music_info_from_music_list::repository::Trait for Repository {
         let music_list = music_list::Entity::find_by_id(music_list_id)
             .one(&self.db)
             .await
-            .map_err(|e| {
-                read_all_music_info_from_music_list::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query music_list failed")?
             .ok_or(read_all_music_info_from_music_list::repository::Error::MusicListNotFound)?;
         Ok(music_list.user_id)
     }

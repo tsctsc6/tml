@@ -5,8 +5,8 @@ pub mod repository {
     pub enum Error {
         #[error("Name duplication")]
         NameDuplication,
-        #[error("Unknown error: {0}")]
-        Unknown(String),
+        #[error("Internal error: {0:#}")]
+        InternalError(#[from] anyhow::Error),
     }
 
     #[async_trait::async_trait]

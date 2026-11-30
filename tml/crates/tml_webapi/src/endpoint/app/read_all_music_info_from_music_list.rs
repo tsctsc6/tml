@@ -112,7 +112,7 @@ pub async fn handle(
                             ))),
                         );
                     }
-                    read_all_music_info_from_music_list::repository::Error::Unknown(_) => {
+                    _ => {
                         return (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             Json(UnitizedResponseBody::failed(None)),

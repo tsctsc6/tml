@@ -57,12 +57,7 @@ pub async fn handle(
                     get_music_info_file_path::repository::Error::MusicInfoNotFound => {
                         StatusCode::NOT_FOUND.into_response()
                     }
-                    get_music_info_file_path::repository::Error::StorageNotFound => {
-                        StatusCode::NOT_FOUND.into_response()
-                    }
-                    get_music_info_file_path::repository::Error::Unknown(_) => {
-                        StatusCode::INTERNAL_SERVER_ERROR.into_response()
-                    }
+                    _ => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
                 },
             };
         }

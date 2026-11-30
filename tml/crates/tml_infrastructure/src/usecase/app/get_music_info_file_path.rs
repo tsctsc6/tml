@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use anyhow::Context as _;
 use sea_orm::EntityTrait;
 
 use tml_application::usecase::app::get_music_info_file_path;
@@ -24,18 +25,14 @@ impl get_music_info_file_path::repository::Trait for Repository {
         &self,
         music_info_id: Vec<u8>,
     ) -> Result<String, get_music_info_file_path::repository::Error> {
-        let result = music_info::Entity::find_by_id(music_info_id)
-            .find_also_related(storage::Entity)
+        let (music_info_model, storage_model) = music_info::Entity::find_by_id(music_info_id)
+            .find_both_related(storage::Entity)
             .one(&self.db)
             .await
-            .map_err(|e| get_music_info_file_path::repository::Error::Unknown(e.to_string()))?
+            .context("Query music_info and related storage failed")?
             .ok_or(get_music_info_file_path::repository::Error::MusicInfoNotFound)?;
 
-        let (music_info_model, storage_model) = result;
-        let storage =
-            storage_model.ok_or(get_music_info_file_path::repository::Error::StorageNotFound)?;
-
-        let file_path = Path::new(&storage.path)
+        let file_path = Path::new(&storage_model.path)
             .join(&music_info_model.file_path)
             .to_string_lossy()
             .to_string();
