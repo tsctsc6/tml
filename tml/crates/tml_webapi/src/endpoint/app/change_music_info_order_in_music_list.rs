@@ -93,7 +93,7 @@ pub async fn handle(
                                 ))),
                             );
                         }
-                        change_music_info_order_in_music_list::repository::Error::Unknown(_) => {
+                        _ => {
                             return (
                                 StatusCode::INTERNAL_SERVER_ERROR,
                                 Json(UnitizedResponseBody::failed(None)),
@@ -107,12 +107,6 @@ pub async fn handle(
                         Json(UnitizedResponseBody::failed(Some("Permission denied".into()))),
                     );
                 }
-                change_music_info_order_in_music_list::Error::DecodeError(_) => {
-                    return (
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        Json(UnitizedResponseBody::failed(None)),
-                    );
-                }
                 change_music_info_order_in_music_list::Error::InvalidReorder => {
                     return (
                         StatusCode::OK,
@@ -121,12 +115,12 @@ pub async fn handle(
                         ))),
                     );
                 }
-                change_music_info_order_in_music_list::Error::TxError(_) => {
+                _ => {
                     return (
                         StatusCode::INTERNAL_SERVER_ERROR,
                         Json(UnitizedResponseBody::failed(None)),
                     );
-                },
+                }
             }
         }
     }

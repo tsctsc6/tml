@@ -1,4 +1,5 @@
 use crate::entity::auth::user;
+use anyhow::Context as _;
 use moka::future::Cache;
 use sea_orm::{ActiveModelTrait, ActiveValue::Set};
 use tml_application::console_usecase::reset_password;
@@ -25,19 +26,12 @@ impl reset_password::repository::Trait for Repository {
         let user = user::Entity::find_by_username(username)
             .one(&self.db)
             .await
-            .map_err(|e| -> reset_password::repository::Error {
-                reset_password::repository::Error::Unknown(e.to_string())
-            })?
-            .ok_or(reset_password::repository::Error::UserNotFound)?;
+            .context("Query user failed")?
+            .context(format!("user \"{}\" not found", username))?;
         let mut user: user::ActiveModel = user.into();
         user.password_hash = Set(password_hash.to_string());
         user.security_stamp = Set(uuid::Uuid::new_v4());
-        let user =
-            user.update(&self.db)
-                .await
-                .map_err(|e| -> reset_password::repository::Error {
-                    reset_password::repository::Error::Unknown(e.to_string())
-                })?;
+        let user = user.update(&self.db).await.context("Update user failed")?;
         self.cache.invalidate(&user.id).await;
         Ok(())
     }

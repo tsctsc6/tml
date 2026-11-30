@@ -2,6 +2,7 @@ use crate::{
     entity::app::{music_info_music_list, music_list},
     tx_context::SeaOrmTxConnection,
 };
+use anyhow::Context as _;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, EntityTrait, Order, QueryFilter as _,
     QueryOrder as _, QuerySelect as _, sea_query::LockType,
@@ -30,9 +31,7 @@ impl change_music_info_order_in_music_list::repository::Trait for Repository {
             .lock(LockType::Update)
             .one(&tx_connection.tx)
             .await
-            .map_err(|e| {
-                change_music_info_order_in_music_list::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query music_list failed")?
             .ok_or(change_music_info_order_in_music_list::repository::Error::MusicListNotFound)?;
         Ok(music_list.user_id)
     }
@@ -53,11 +52,7 @@ impl change_music_info_order_in_music_list::repository::Trait for Repository {
                         .lock(LockType::Update)
                         .one(&tx_connection.tx)
                         .await
-                        .map_err(|e| {
-                            change_music_info_order_in_music_list::repository::Error::Unknown(
-                                e.to_string(),
-                            )
-                        })?
+                        .context("Query prev music info in music list failed")?
                         .ok_or(change_music_info_order_in_music_list::repository::Error::MusicInfoNotInMusicList)?;
                 Some(entry.order)
             }
@@ -75,11 +70,7 @@ impl change_music_info_order_in_music_list::repository::Trait for Repository {
                     .lock(LockType::Update)
                     .one(&tx_connection.tx)
                     .await
-                    .map_err(|e| {
-                        change_music_info_order_in_music_list::repository::Error::Unknown(
-                            e.to_string(),
-                        )
-                    })?
+                    .context("Query next music info in music list failed")?
                     .map(|e| e.order)
             }
             None => {
@@ -90,11 +81,7 @@ impl change_music_info_order_in_music_list::repository::Trait for Repository {
                     .lock(LockType::Update)
                     .one(&tx_connection.tx)
                     .await
-                    .map_err(|e| {
-                        change_music_info_order_in_music_list::repository::Error::Unknown(
-                            e.to_string(),
-                        )
-                    })?
+                    .context("Query first music info in music list failed")?
                     .map(|e| e.order)
             }
         };
@@ -116,16 +103,15 @@ impl change_music_info_order_in_music_list::repository::Trait for Repository {
         .lock(LockType::Update)
         .one(&tx_connection.tx)
         .await
-        .map_err(|e| {
-            change_music_info_order_in_music_list::repository::Error::Unknown(e.to_string())
-        })?
+        .context("Query music info in music list failed")?
         .ok_or(change_music_info_order_in_music_list::repository::Error::MusicInfoNotInMusicList)?;
 
         let mut active: music_info_music_list::ActiveModel = entry.into();
         active.order = Set(new_order.to_owned());
-        active.update(&tx_connection.tx).await.map_err(|e| {
-            change_music_info_order_in_music_list::repository::Error::Unknown(e.to_string())
-        })?;
+        active
+            .update(&tx_connection.tx)
+            .await
+            .context("Update order of music info in music list failed")?;
         Ok(())
     }
 }

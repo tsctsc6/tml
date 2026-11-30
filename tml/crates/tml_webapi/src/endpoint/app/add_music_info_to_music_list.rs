@@ -81,7 +81,7 @@ pub async fn handle(
                             ))),
                         );
                     }
-                    add_music_info_to_music_list::repository::Error::Unknown(_) => {
+                    _ => {
                         return (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             Json(UnitizedResponseBody::failed(None)),
@@ -94,13 +94,7 @@ pub async fn handle(
                         Json(UnitizedResponseBody::failed(Some("Permission denied".into()))),
                     );
                 },
-                add_music_info_to_music_list::Error::DecodeError(_) => {
-                    return (
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        Json(UnitizedResponseBody::failed(None)),
-                    )
-                },
-                add_music_info_to_music_list::Error::TxError(_) => {
+                _ => {
                     return (
                         StatusCode::INTERNAL_SERVER_ERROR,
                         Json(UnitizedResponseBody::failed(None)),

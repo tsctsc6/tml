@@ -1,3 +1,4 @@
+use anyhow::Context;
 use fractional_index::FractionalIndex;
 
 use crate::app_trait;
@@ -15,8 +16,8 @@ pub mod repository {
         MusicInfoNotFound,
         #[error("Music info already in music list")]
         MusicInfoAlreadyInMusicList,
-        #[error("Unknown error: {0}")]
-        Unknown(String),
+        #[error("Internal error: {0:#}")]
+        InternalError(#[from] anyhow::Error),
     }
 
     #[async_trait::async_trait]
@@ -59,10 +60,10 @@ pub enum Error {
     RepositoryError(#[from] repository::Error),
     #[error("Permission denied")]
     PermissionDenied,
-    #[error("Decode error: {0}")]
-    DecodeError(String),
     #[error("Transaction error: {0}")]
     TxError(#[from] app_trait::tx_context::Error),
+    #[error("Internal error: {0:#}")]
+    InternalError(#[from] anyhow::Error),
 }
 
 pub async fn handle<R, M>(
@@ -94,10 +95,7 @@ where
         let default_index = FractionalIndex::default();
         default_index.as_bytes().to_vec()
     } else {
-        let last_index = match FractionalIndex::from_bytes(last_order) {
-            Ok(o) => o,
-            Err(e) => Err(Error::DecodeError(e.to_string()))?,
-        };
+        let last_index = FractionalIndex::from_bytes(last_order).context("Parse last FractionalIndex order Failed")?;
         let new_index = FractionalIndex::new_after(&last_index);
         new_index.as_bytes().to_vec()
     };

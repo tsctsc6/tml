@@ -5,8 +5,8 @@ pub mod repository {
     pub enum Error {
         #[error("User not found")]
         UserNotFound,
-        #[error("Unknown error: {0}")]
-        Unknown(String),
+        #[error("Internal error: {0:#}")]
+        InternalError(#[from] anyhow::Error),
     }
 
     #[async_trait::async_trait]
@@ -27,8 +27,6 @@ pub enum Error {
     RepositoryError(#[from] repository::Error),
     #[error("Password Hasher error: {0}")]
     PasswordHasherError(#[from] app_trait::password_hasher::Error),
-    #[error("There is already an admin")]
-    HadAdminError,
 }
 
 pub async fn handle(
