@@ -9,8 +9,8 @@ pub mod repository {
         UserNotFound,
         #[error("Username duplication")]
         UsernameDuplication,
-        #[error("Unknown error: {0}")]
-        Unknown(String),
+        #[error("Internal error: {0:#}")]
+        InternalError(#[from] anyhow::Error),
     }
 
     #[async_trait::async_trait]

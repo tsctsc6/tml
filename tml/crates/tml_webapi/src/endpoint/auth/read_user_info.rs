@@ -43,7 +43,17 @@ pub async fn handle(
         Err(e) => {
             tracing::warn!("Error occurred: {}", e);
             match e {
-                read_user_info::Error::RepositoryError(_) => (
+                read_user_info::Error::RepositoryError(error) => match error {
+                    read_user_info::repository::Error::UserNotFound => (
+                        StatusCode::OK,
+                        Json(UnitizedResponseBody::failed(Some("User not found".into()))),
+                    ),
+                    _ => (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        Json(UnitizedResponseBody::failed(None)),
+                    ),
+                },
+                _ => (
                     StatusCode::INTERNAL_SERVER_ERROR,
                     Json(UnitizedResponseBody::failed(None)),
                 ),

@@ -75,12 +75,6 @@ pub async fn handle(
                         );
                     }
                 },
-                update_user::Error::HashingError(_) => {
-                    return (
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        Json(UnitizedResponseBody::failed(None)),
-                    );
-                }
                 update_user::Error::RepositoryError(error) => match error {
                     update_user::repository::Error::UserNotFound => {
                         return (
@@ -96,13 +90,19 @@ pub async fn handle(
                             ))),
                         );
                     }
-                    update_user::repository::Error::Unknown(_) => {
+                    _ => {
                         return (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             Json(UnitizedResponseBody::failed(None)),
                         );
                     }
                 },
+                _ => {
+                    return (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        Json(UnitizedResponseBody::failed(None)),
+                    );
+                }
             }
         }
     }

@@ -1,6 +1,7 @@
 use crate::entity::auth::role;
 use crate::entity::auth::user;
 use crate::entity::auth::user_role;
+use anyhow::Context as _;
 use sea_orm::{ActiveModelTrait, ActiveValue::Set, SqlErr};
 use tml_application::usecase::auth::register;
 
@@ -36,32 +37,22 @@ impl register::repository::Trait for Repository {
                 Some(SqlErr::UniqueConstraintViolation(_)) => {
                     return Err(register::repository::Error::UsernameDuplication);
                 }
-                _ => {
-                    return Err(register::repository::Error::Unknown(e.to_string()));
-                }
+                _ => Err(e).context("Insert user failed")?,
             },
         };
         let normal_user_role = role::Entity::find_by_name("normal-user")
             .one(&self.db)
             .await
-            .map_err(|e| -> register::repository::Error {
-                register::repository::Error::Unknown(e.to_string())
-            })?
-            .ok_or(register::repository::Error::Unknown(
-                "role \"normal-user\" not found".to_string(),
-            ))?;
+            .context("Query normal_user_role failed")?
+            .context("Role \"normal-user\" not found")?;
         let user_role_to_create = user_role::ActiveModel {
             user_id: Set(new_user.id),
             role_id: Set(normal_user_role.id),
         };
-        let _new_user_role = match user_role_to_create.insert(&self.db).await {
-            Ok(user) => user,
-            Err(e) => match e.sql_err() {
-                _ => {
-                    return Err(register::repository::Error::Unknown(e.to_string()));
-                }
-            },
-        };
+        let _new_user_role = user_role_to_create
+            .insert(&self.db)
+            .await
+            .context("Insert user_role failed")?;
         Ok(new_user.into())
     }
 }
