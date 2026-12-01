@@ -1,4 +1,5 @@
 use crate::{entity::app::music_list, tx_context::SeaOrmTxConnection};
+use anyhow::Context as _;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, EntityTrait, QuerySelect, SqlErr, sea_query::LockType,
 };
@@ -28,9 +29,7 @@ impl update_music_list::repository::Trait for Repository {
             .lock(LockType::Update)
             .one(&tx_connection.tx)
             .await
-            .map_err(|e| -> update_music_list::repository::Error {
-                update_music_list::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query music_list failed")?
             .ok_or(update_music_list::repository::Error::MusicListNotFound)?;
         let mut music_list_to_update: music_list::ActiveModel = music_list_to_update.into();
         music_list_to_update.name = Set(name.to_string());
@@ -42,9 +41,7 @@ impl update_music_list::repository::Trait for Repository {
                 {
                     return Err(update_music_list::repository::Error::NameDuplication);
                 }
-                _ => {
-                    return Err(update_music_list::repository::Error::Unknown(e.to_string()));
-                }
+                _ => Err(e).context("Update music_list failed")?,
             },
         };
         Ok(updated_music_list.into())
@@ -59,9 +56,7 @@ impl update_music_list::repository::Trait for Repository {
             .lock(LockType::Update)
             .one(&tx_connection.tx)
             .await
-            .map_err(|e| -> update_music_list::repository::Error {
-                update_music_list::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query music_list failed")?
             .ok_or(update_music_list::repository::Error::MusicListNotFound)?;
         Ok(music_list.user_id)
     }

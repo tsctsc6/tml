@@ -11,8 +11,8 @@ pub mod repository {
         NameDuplication,
         #[error("Music list not found")]
         MusicListNotFound,
-        #[error("Unknown error: {0}")]
-        Unknown(String),
+        #[error("Internal error: {0:#}")]
+        InternalError(#[from] anyhow::Error),
     }
 
     #[async_trait::async_trait]

@@ -76,7 +76,7 @@ pub async fn handle(
                             ))),
                         );
                     }
-                    update_music_list::repository::Error::Unknown(_) => {
+                    _ => {
                         return (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             Json(UnitizedResponseBody::failed(None)),
@@ -91,7 +91,7 @@ pub async fn handle(
                         ))),
                     );
                 }
-                update_music_list::Error::TxError(_) => {
+                _ => {
                     return (
                         StatusCode::INTERNAL_SERVER_ERROR,
                         Json(UnitizedResponseBody::failed(None)),
