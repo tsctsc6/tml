@@ -46,7 +46,7 @@ pub async fn handle(
                             ))),
                         );
                     }
-                    delete_storage::repository::Error::Unknown(_) => {
+                    _ => {
                         return (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             Json(UnitizedResponseBody::failed(None)),

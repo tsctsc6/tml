@@ -1,6 +1,7 @@
 use crate::entity::auth::role;
 use crate::entity::auth::user;
 use crate::entity::auth::user_role;
+use anyhow::Context as _;
 use sea_orm::{ColumnTrait, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder};
 use tml_application::usecase::mgmt::read_all_normal_user;
 
@@ -26,16 +27,14 @@ impl read_all_normal_user::repository::Trait for Repository {
         let normal_user_role = role::Entity::find_by_name("normal-user")
             .one(&self.db)
             .await
-            .map_err(|e| read_all_normal_user::repository::Error::Unknown(e.to_string()))?
-            .ok_or(read_all_normal_user::repository::Error::Unknown(
-                "role \"normal-user\" not found".to_string(),
-            ))?;
+            .context("Query normal_user_role failed")?
+            .context("Role \"normal-user\" not found")?;
 
         let normal_user_ids: Vec<i64> = user_role::Entity::find()
             .filter(user_role::Column::RoleId.eq(normal_user_role.id))
             .all(&self.db)
             .await
-            .map_err(|e| read_all_normal_user::repository::Error::Unknown(e.to_string()))?
+            .context("Query normal_user user_role failed")?
             .into_iter()
             .map(|ur| ur.user_id)
             .collect();
@@ -48,12 +47,12 @@ impl read_all_normal_user::repository::Trait for Repository {
         let total = paginator
             .num_items()
             .await
-            .map_err(|e| read_all_normal_user::repository::Error::Unknown(e.to_string()))?;
+            .context("Count normal users failed")?;
 
         let items = paginator
             .fetch_page(page_index)
             .await
-            .map_err(|e| read_all_normal_user::repository::Error::Unknown(e.to_string()))?;
+            .context("Fetch normal users page failed")?;
 
         Ok(read_all_normal_user::repository::PageResult {
             items: items.into_iter().map(|m| m.into()).collect(),

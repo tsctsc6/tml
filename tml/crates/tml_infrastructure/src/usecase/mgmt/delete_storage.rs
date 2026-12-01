@@ -1,4 +1,5 @@
 use crate::entity::mgmt::storage;
+use anyhow::Context as _;
 use sea_orm::EntityTrait;
 use tml_application::usecase::mgmt::delete_storage;
 
@@ -19,9 +20,7 @@ impl delete_storage::repository::Trait for Repository {
         let result = storage::Entity::delete_by_id(id)
             .exec(&self.db)
             .await
-            .map_err(|e| -> delete_storage::repository::Error {
-                delete_storage::repository::Error::Unknown(e.to_string())
-            })?;
+            .context("Delete storage failed")?;
         if result.rows_affected == 0 {
             return Err(delete_storage::repository::Error::StorageNotFound);
         }

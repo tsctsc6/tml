@@ -1,4 +1,5 @@
 use crate::entity::mgmt::job;
+use anyhow::Context as _;
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter as _};
 use tml_application::usecase::mgmt::read_all_job;
 
@@ -32,7 +33,7 @@ impl read_all_job::repository::Trait for Repository {
             .first(page_size)
             .all(&self.db)
             .await
-            .map_err(|e| read_all_job::repository::Error::Unknown(e.to_string()))?
+            .context("Query job failed")?
             .into_iter()
             .map(|x| x.into())
             .collect();

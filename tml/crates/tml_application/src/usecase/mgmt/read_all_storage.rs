@@ -3,8 +3,8 @@ pub mod repository {
 
     #[derive(Debug, thiserror::Error)]
     pub enum Error {
-        #[error("Unknown error: {0}")]
-        Unknown(String),
+        #[error("Internal error: {0:#}")]
+        InternalError(#[from] anyhow::Error),
     }
 
     pub struct PageResult {

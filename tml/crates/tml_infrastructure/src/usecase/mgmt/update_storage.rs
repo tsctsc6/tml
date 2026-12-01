@@ -1,4 +1,5 @@
 use crate::entity::mgmt::storage;
+use anyhow::Context as _;
 use sea_orm::{ActiveModelTrait, ActiveValue::Set, EntityTrait, SqlErr};
 use tml_application::usecase::mgmt::update_storage;
 
@@ -24,9 +25,7 @@ impl update_storage::repository::Trait for Repository {
         let storage_to_update = storage::Entity::find_by_id(id)
             .one(&self.db)
             .await
-            .map_err(|e| -> update_storage::repository::Error {
-                update_storage::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query storage failed")?
             .ok_or(update_storage::repository::Error::StorageNotFound)?;
         let mut storage_to_update: storage::ActiveModel = storage_to_update.into();
         storage_to_update.name = Set(name.to_string());
@@ -44,9 +43,7 @@ impl update_storage::repository::Trait for Repository {
                 {
                     return Err(update_storage::repository::Error::PathDuplication);
                 }
-                _ => {
-                    return Err(update_storage::repository::Error::Unknown(e.to_string()));
-                }
+                _ => Err(e).context("Update storage failed")?,
             },
         };
         Ok(updated_storage.into())

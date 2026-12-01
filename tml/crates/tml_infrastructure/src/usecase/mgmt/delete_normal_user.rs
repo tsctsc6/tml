@@ -1,6 +1,7 @@
 use crate::entity::auth::role;
 use crate::entity::auth::user;
 use crate::entity::auth::user_role;
+use anyhow::Context as _;
 use sea_orm::EntityTrait;
 use tml_application::usecase::mgmt::delete_normal_user;
 
@@ -24,27 +25,19 @@ impl delete_normal_user::repository::Trait for Repository {
         let normal_user_role = role::Entity::find_by_name("normal-user")
             .one(&self.db)
             .await
-            .map_err(|e| -> delete_normal_user::repository::Error {
-                delete_normal_user::repository::Error::Unknown(e.to_string())
-            })?
-            .ok_or(delete_normal_user::repository::Error::Unknown(
-                "role \"normal-user\" not found".to_string(),
-            ))?;
+            .context("Query normal_user_role failed")?
+            .context("Role \"normal-user\" not found")?;
 
         let _ = user_role::Entity::find_by_id((id, normal_user_role.id))
             .one(&self.db)
             .await
-            .map_err(|e| -> delete_normal_user::repository::Error {
-                delete_normal_user::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query user_role failed")?
             .ok_or(delete_normal_user::repository::Error::UserNotNormalUser)?;
 
         let result = user::Entity::delete_by_id(id)
             .exec(&self.db)
             .await
-            .map_err(|e| -> delete_normal_user::repository::Error {
-                delete_normal_user::repository::Error::Unknown(e.to_string())
-            })?;
+            .context("Delete user failed")?;
 
         if result.rows_affected == 0 {
             return Err(delete_normal_user::repository::Error::UserNotFound);

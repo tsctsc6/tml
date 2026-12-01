@@ -85,14 +85,12 @@ pub async fn handle(
                         );
                     }
                 },
-                create_job::Error::RepositoryError(error) => match error {
-                    create_job::repository::Error::Unknown(_) => {
-                        return (
-                            StatusCode::INTERNAL_SERVER_ERROR,
-                            Json(UnitizedResponseBody::failed(None)),
-                        );
-                    }
-                },
+                _ => {
+                    return (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        Json(UnitizedResponseBody::failed(None)),
+                    );
+                }
             }
         }
     }

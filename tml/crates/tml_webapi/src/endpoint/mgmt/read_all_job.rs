@@ -118,10 +118,6 @@ pub async fn handle(
         Err(e) => {
             tracing::warn!("Error occurred: {}", e);
             match e {
-                read_all_job::Error::RepositoryError(_) => (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(UnitizedResponseBody::failed(None)),
-                ),
                 read_all_job::Error::PageSizeOutOfRange => (
                     StatusCode::OK,
                     Json(UnitizedResponseBody::failed(Some(
@@ -133,6 +129,10 @@ pub async fn handle(
                     Json(UnitizedResponseBody::failed(Some(
                         "Datetime out of range".into(),
                     ))),
+                ),
+                _ => (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(UnitizedResponseBody::failed(None)),
                 ),
             }
         }

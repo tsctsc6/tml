@@ -53,7 +53,7 @@ pub async fn handle(
                             ))),
                         );
                     }
-                    delete_normal_user::repository::Error::Unknown(_) => {
+                    _ => {
                         return (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             Json(UnitizedResponseBody::failed(None)),

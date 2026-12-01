@@ -72,14 +72,6 @@ pub async fn handle(
                         );
                     }
                 },
-                create_normal_user::Error::HashingError(error) => match error {
-                    _ => {
-                        return (
-                            StatusCode::INTERNAL_SERVER_ERROR,
-                            Json(UnitizedResponseBody::failed(None)),
-                        );
-                    }
-                },
                 create_normal_user::Error::RepositoryError(error) => match error {
                     create_normal_user::repository::Error::UsernameDuplication => {
                         return (
@@ -89,13 +81,19 @@ pub async fn handle(
                             ))),
                         );
                     }
-                    create_normal_user::repository::Error::Unknown(_) => {
+                    _ => {
                         return (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             Json(UnitizedResponseBody::failed(None)),
                         );
                     }
                 },
+                _ => {
+                    return (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        Json(UnitizedResponseBody::failed(None)),
+                    );
+                }
             }
         }
     }
