@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use clap::{Parser, Subcommand};
 
 #[derive(Parser, Debug)]
@@ -15,6 +17,12 @@ pub enum Commands {
     Manage {
         #[command(subcommand)]
         command: ManageCommands,
+    },
+    /// Export OpenAPI specification to a local JSON file
+    ExportOpenapi {
+        /// Output file path
+        #[arg(short, long, default_value = "openapi.json")]
+        output: PathBuf,
     },
 }
 

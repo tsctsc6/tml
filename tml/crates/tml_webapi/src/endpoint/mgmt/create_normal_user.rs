@@ -4,17 +4,33 @@ use tml_application::usecase::mgmt::create_normal_user;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::ToSchema)]
+#[schema(as = CreateNormalUserRequest)]
 pub struct RequestBody {
     pub username: String,
     pub password: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = CreateNormalUserData)]
 pub struct Data {
     pub id: i64,
 }
 
+#[utoipa::path(
+    post,
+    path = "/create_normal_user",
+    operation_id = "create_normal_user",
+    tag = "mgmt",
+    security(("bearer_auth" = [])),
+    request_body = RequestBody,
+    responses(
+        (status = 200, description = "Create normal user result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,

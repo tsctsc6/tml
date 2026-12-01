@@ -4,14 +4,30 @@ use tml_application::usecase::mgmt::delete_storage;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::ToSchema)]
+#[schema(as = DeleteStorageRequest)]
 pub struct RequestBody {
     pub id: i64,
 }
 
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, utoipa::ToSchema)]
+#[schema(as = DeleteStorageData)]
 pub struct Data {}
 
+#[utoipa::path(
+    post,
+    path = "/delete_storage",
+    operation_id = "delete_storage",
+    tag = "mgmt",
+    security(("bearer_auth" = [])),
+    request_body = RequestBody,
+    responses(
+        (status = 200, description = "Delete storage result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,

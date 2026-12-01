@@ -4,7 +4,8 @@ use tml_application::usecase::auth::read_user_info;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = ReadUserInfoData)]
 pub struct Data {
     pub id: i64,
     pub username: String,
@@ -13,6 +14,18 @@ pub struct Data {
     pub roles: Vec<String>,
 }
 
+#[utoipa::path(
+    get,
+    path = "/read_user_info",
+    operation_id = "read_user_info",
+    tag = "auth",
+    security(("bearer_auth" = [])),
+    responses(
+        (status = 200, description = "Current user info", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,

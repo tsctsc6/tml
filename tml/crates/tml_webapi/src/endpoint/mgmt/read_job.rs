@@ -4,12 +4,14 @@ use tml_application::usecase::mgmt::read_job;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct QueryParams {
     pub id: i64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = ReadJobData)]
 pub struct Data {
     pub id: i64,
     pub job_type: String,
@@ -31,6 +33,20 @@ fn format_opt_iso8601(dt: &Option<chrono::DateTime<chrono::Utc>>) -> Option<Stri
     dt.as_ref().map(|d| d.to_rfc3339())
 }
 
+#[utoipa::path(
+    get,
+    path = "/read_job",
+    operation_id = "read_job",
+    tag = "mgmt",
+    security(("bearer_auth" = [])),
+    params(QueryParams),
+    responses(
+        (status = 200, description = "Read job result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,

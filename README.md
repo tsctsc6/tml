@@ -27,6 +27,16 @@ Create a _job_, job_type is scan_incremental, fill the `storage_id` . Then, tml 
 
 Now your music information are recorded.
 
+### OpenAPI
+
+Export `openapi.json` locally via CLI (works in both debug and release builds without database/Meilisearch):
+
+```shell
+tml_webapi export-openapi -o openapi.json
+```
+
+In debug builds (`cargo run -- start`), the OpenAPI specification is also served at `GET /api/openapi.json`.
+
 ## Documents
 
 ### Basic Design

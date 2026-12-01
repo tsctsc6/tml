@@ -4,7 +4,8 @@ use tml_application::usecase::mgmt::update_normal_user;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::ToSchema)]
+#[schema(as = UpdateNormalUserRequest)]
 pub struct RequestBody {
     pub id: i64,
     pub username: Option<String>,
@@ -12,9 +13,24 @@ pub struct RequestBody {
     pub enabled: Option<bool>,
 }
 
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, utoipa::ToSchema)]
+#[schema(as = UpdateNormalUserData)]
 pub struct Data {}
 
+#[utoipa::path(
+    post,
+    path = "/update_normal_user",
+    operation_id = "update_normal_user",
+    tag = "mgmt",
+    security(("bearer_auth" = [])),
+    request_body = RequestBody,
+    responses(
+        (status = 200, description = "Update normal user result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,

@@ -4,15 +4,30 @@ use tml_application::usecase::auth::update_user;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::ToSchema)]
+#[schema(as = UpdateUserRequest)]
 pub struct RequestBody {
     pub username: Option<String>,
     pub password: Option<String>,
 }
 
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, utoipa::ToSchema)]
+#[schema(as = UpdateUserData)]
 pub struct Data {}
 
+#[utoipa::path(
+    post,
+    path = "/update_user",
+    operation_id = "update_user",
+    tag = "auth",
+    security(("bearer_auth" = [])),
+    request_body = RequestBody,
+    responses(
+        (status = 200, description = "Update user result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,

@@ -4,7 +4,8 @@ use tml_application::usecase::app::read_all_music_info_from_music_list;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct QueryParams {
     pub music_list_id: i64,
     /// hex-encoded order cursor
@@ -12,7 +13,8 @@ pub struct QueryParams {
     pub page_size: Option<u64>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = ReadAllMusicInfoFromMusicListItem)]
 pub struct Item {
     /// hex-encoded music_info_id, 128 bit
     pub music_info_id: String,
@@ -28,12 +30,27 @@ pub struct Item {
     pub bit_depth: i16,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = ReadAllMusicInfoFromMusicListData)]
 pub struct Data {
     pub items: Vec<Item>,
     pub next_cursor: Option<String>,
 }
 
+#[utoipa::path(
+    get,
+    path = "/read_all_music_info_from_music_list",
+    operation_id = "read_all_music_info_from_music_list",
+    tag = "app",
+    security(("bearer_auth" = [])),
+    params(QueryParams),
+    responses(
+        (status = 200, description = "Read all music info from music list result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,

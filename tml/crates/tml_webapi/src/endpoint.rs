@@ -1,11 +1,12 @@
 use serde::Serialize;
+use utoipa::ToSchema;
 
 pub mod app;
 pub mod auth;
 pub mod mgmt;
 pub mod static_file;
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct UnitizedResponseBody<T> {
     pub success: bool,
     pub message: Option<String>,

@@ -16,12 +16,33 @@ use tml_application::usecase::app::get_music_info_file_path;
 
 use crate::{app_state::AppState, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct QueryParams {
     /// hex-encoded music_info_id
     pub id: String,
 }
 
+#[utoipa::path(
+    get,
+    path = "/get_music_stream",
+    operation_id = "get_music_stream",
+    tag = "app",
+    security(("bearer_auth" = [])),
+    params(
+        QueryParams,
+        ("Range" = Option<String>, Header, description = "HTTP byte range header, e.g. bytes=0-1023")
+    ),
+    responses(
+        (status = 200, description = "Full audio stream", content_type = "video/x-flac", body = [u8]),
+        (status = 206, description = "Partial audio stream", content_type = "video/x-flac", body = [u8]),
+        (status = 400, description = "Invalid music_info_id hex"),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden"),
+        (status = 404, description = "Music file not found"),
+        (status = 500, description = "Internal server error"),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,

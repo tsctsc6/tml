@@ -4,7 +4,8 @@ use tml_application::usecase::mgmt::read_all_job;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct QueryParams {
     pub cursor: Option<i64>,
     pub page_size: Option<u64>,
@@ -14,7 +15,8 @@ pub struct QueryParams {
     pub created_before: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = ReadAllJobItem)]
 pub struct Item {
     pub id: i64,
     pub job_type: String,
@@ -24,7 +26,8 @@ pub struct Item {
     pub completed_at: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = ReadAllJobData)]
 pub struct Data {
     pub items: Vec<Item>,
     pub next_cursor: Option<i64>,
@@ -52,6 +55,20 @@ fn format_opt_iso8601(dt: &Option<chrono::DateTime<chrono::Utc>>) -> Option<Stri
     dt.as_ref().map(|d| d.to_rfc3339())
 }
 
+#[utoipa::path(
+    get,
+    path = "/read_all_job",
+    operation_id = "read_all_job",
+    tag = "mgmt",
+    security(("bearer_auth" = [])),
+    params(QueryParams),
+    responses(
+        (status = 200, description = "Read all jobs result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,
