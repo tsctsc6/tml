@@ -42,6 +42,7 @@ pub async fn handle(
         ),
         Err(e) => {
             tracing::warn!("Error occurred: {}", e);
+            #[allow(unreachable_patterns)]
             match e {
                 read_user_info::Error::RepositoryError(error) => match error {
                     read_user_info::repository::Error::UserNotFound => (
