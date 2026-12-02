@@ -1,6 +1,7 @@
 use crate::entity::auth::role;
 use crate::entity::auth::user;
 use crate::entity::auth::user_role;
+use anyhow::Context as _;
 use sea_orm::ColumnTrait;
 use sea_orm::EntityTrait;
 use sea_orm::PaginatorTrait;
@@ -25,19 +26,13 @@ impl init_admin::repository::Trait for Repository {
         let admin_role = role::Entity::find_by_name("admin")
             .one(&self.db)
             .await
-            .map_err(|e| -> init_admin::repository::Error {
-                init_admin::repository::Error::Unknown(e.to_string())
-            })?
-            .ok_or(init_admin::repository::Error::Unknown(
-                "role \"admin\" not found".to_string(),
-            ))?;
+            .context("Query admin_role failed")?
+            .context("Role \"admin\" not found")?;
         let count = user_role::Entity::find()
             .filter(user_role::Column::RoleId.eq(admin_role.id))
             .count(&self.db)
             .await
-            .map_err(|e| -> init_admin::repository::Error {
-                init_admin::repository::Error::Unknown(e.to_string())
-            })?;
+            .context("Query admin user count failed")?;
         Ok(count == 0)
     }
 
@@ -54,35 +49,23 @@ impl init_admin::repository::Trait for Repository {
             security_stamp: Set(uuid::Uuid::new_v4()),
             ..Default::default()
         };
-        let new_user = match user_to_create.insert(&self.db).await {
-            Ok(user) => user,
-            Err(e) => match e.sql_err() {
-                _ => {
-                    return Err(init_admin::repository::Error::Unknown(e.to_string()));
-                }
-            },
-        };
+        let new_user = user_to_create
+            .insert(&self.db)
+            .await
+            .context("Insert admin_user failed")?;
         let admin_role = role::Entity::find_by_name("admin")
             .one(&self.db)
             .await
-            .map_err(|e| -> init_admin::repository::Error {
-                init_admin::repository::Error::Unknown(e.to_string())
-            })?
-            .ok_or(init_admin::repository::Error::Unknown(
-                "role \"admin\" not found".to_string(),
-            ))?;
+            .context("Query admin_role failed")?
+            .context("Role \"admin\" not found")?;
         let user_role_to_create = user_role::ActiveModel {
             user_id: Set(new_user.id),
             role_id: Set(admin_role.id),
         };
-        let _new_user_role = match user_role_to_create.insert(&self.db).await {
-            Ok(user) => user,
-            Err(e) => match e.sql_err() {
-                _ => {
-                    return Err(init_admin::repository::Error::Unknown(e.to_string()));
-                }
-            },
-        };
+        let _new_user_role = user_role_to_create
+            .insert(&self.db)
+            .await
+            .context("Insert user_role failed")?;
         Ok(new_user.into())
     }
 }

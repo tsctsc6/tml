@@ -1,5 +1,6 @@
 use crate::entity::auth::role;
 use crate::entity::auth::user;
+use anyhow::Context as _;
 use moka::future::Cache;
 use tml_application::usecase::auth::login;
 
@@ -25,9 +26,7 @@ impl login::repository::Trait for Repository {
             .find_with_related(role::Entity)
             .all(&self.db)
             .await
-            .map_err(|e| -> login::repository::Error {
-                login::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query user and related roles failed")?
             .into_iter()
             .next()
             .ok_or(login::repository::Error::UserNotFound)?;

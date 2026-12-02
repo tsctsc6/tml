@@ -1,4 +1,5 @@
 use crate::entity::mgmt::storage;
+use anyhow::Context as _;
 use sea_orm::{ActiveModelTrait, ActiveValue::Set, SqlErr};
 use tml_application::usecase::mgmt::create_storage;
 
@@ -38,9 +39,7 @@ impl create_storage::repository::Trait for Repository {
                 {
                     return Err(create_storage::repository::Error::PathDuplication);
                 }
-                _ => {
-                    return Err(create_storage::repository::Error::Unknown(e.to_string()));
-                }
+                _ => Err(e).context("Insert storage failed")?,
             },
         };
         Ok(new_storage.into())

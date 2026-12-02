@@ -30,6 +30,7 @@ hex = { workspace = true }
 axum-extra = { workspace = true }
 axum-range = { workspace = true }
 percent-encoding = { workspace = true }
-reqwest = { workspace = true }
 rust-embed = { workspace = true }
 mime_guess = { workspace = true }
+utoipa = { workspace = true }
+utoipa-axum = { workspace = true }

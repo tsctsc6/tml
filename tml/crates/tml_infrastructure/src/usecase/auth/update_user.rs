@@ -1,4 +1,5 @@
 use crate::entity::auth::user;
+use anyhow::Context as _;
 use moka::future::Cache;
 use sea_orm::{ActiveModelTrait, ActiveValue::Set, EntityTrait, SqlErr};
 use tml_application::usecase::auth::update_user;
@@ -26,9 +27,7 @@ impl update_user::repository::Trait for Repository {
         let user_to_update = user::Entity::find_by_id(id)
             .one(&self.db)
             .await
-            .map_err(|e| -> update_user::repository::Error {
-                update_user::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query user failed")?
             .ok_or(update_user::repository::Error::UserNotFound)?;
 
         let mut user_to_update: user::ActiveModel = user_to_update.into();
@@ -52,9 +51,7 @@ impl update_user::repository::Trait for Repository {
                 Some(SqlErr::UniqueConstraintViolation(_)) => {
                     return Err(update_user::repository::Error::UsernameDuplication);
                 }
-                _ => {
-                    return Err(update_user::repository::Error::Unknown(e.to_string()));
-                }
+                _ => Err(e).context("Update user failed")?,
             },
         };
 

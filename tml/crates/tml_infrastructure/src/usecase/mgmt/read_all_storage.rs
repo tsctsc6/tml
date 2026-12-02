@@ -1,4 +1,5 @@
 use crate::entity::mgmt::storage;
+use anyhow::Context as _;
 use sea_orm::{EntityTrait, PaginatorTrait, QueryOrder};
 use tml_application::usecase::mgmt::read_all_storage;
 
@@ -27,12 +28,12 @@ impl read_all_storage::repository::Trait for Repository {
         let total = paginator
             .num_items()
             .await
-            .map_err(|e| read_all_storage::repository::Error::Unknown(e.to_string()))?;
+            .context("Count storage failed")?;
 
         let items = paginator
             .fetch_page(page_index)
             .await
-            .map_err(|e| read_all_storage::repository::Error::Unknown(e.to_string()))?;
+            .context("Fetch storage page failed")?;
 
         Ok(read_all_storage::repository::PageResult {
             items: items.into_iter().map(|m| m.into()).collect(),

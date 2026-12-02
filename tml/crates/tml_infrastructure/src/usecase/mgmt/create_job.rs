@@ -1,4 +1,5 @@
 use crate::entity::mgmt::job;
+use anyhow::Context as _;
 use sea_orm::{ActiveModelTrait, ActiveValue::Set};
 use tml_application::usecase::mgmt::create_job;
 
@@ -43,12 +44,10 @@ impl create_job::repository::Trait for Repository {
             completed_at: Set(None),
             ..Default::default()
         };
-        let new_job = match job_to_create.insert(&self.db).await {
-            Ok(job) => job,
-            Err(e) => {
-                return Err(create_job::repository::Error::Unknown(e.to_string()));
-            }
-        };
+        let new_job = job_to_create
+            .insert(&self.db)
+            .await
+            .context("Insert job failed")?;
         Ok(new_job.into())
     }
 }

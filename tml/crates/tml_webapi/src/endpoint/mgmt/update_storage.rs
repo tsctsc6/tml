@@ -4,16 +4,32 @@ use tml_application::usecase::mgmt::update_storage;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::ToSchema)]
+#[schema(as = UpdateStorageRequest)]
 pub struct RequestBody {
     pub id: i64,
     pub name: String,
     pub path: String,
 }
 
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, utoipa::ToSchema)]
+#[schema(as = UpdateStorageData)]
 pub struct Data {}
 
+#[utoipa::path(
+    post,
+    path = "/update_storage",
+    operation_id = "update_storage",
+    tag = "mgmt",
+    security(("bearer_auth" = [])),
+    request_body = RequestBody,
+    responses(
+        (status = 200, description = "Update storage result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,
@@ -92,7 +108,7 @@ pub async fn handle(
                             ))),
                         );
                     }
-                    update_storage::repository::Error::Unknown(_) => {
+                    _ => {
                         return (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             Json(UnitizedResponseBody::failed(None)),

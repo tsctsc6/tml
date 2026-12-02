@@ -4,16 +4,32 @@ use tml_application::usecase::app::remove_music_info_from_music_list;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::ToSchema)]
+#[schema(as = RemoveMusicInfoFromMusicListRequest)]
 pub struct RequestBody {
     pub music_list_id: i64,
     /// hex-encoded music_info_id, 128 bit
     pub music_info_id: String,
 }
 
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, utoipa::ToSchema)]
+#[schema(as = RemoveMusicInfoFromMusicListData)]
 pub struct Data {}
 
+#[utoipa::path(
+    post,
+    path = "/remove_music_info_from_music_list",
+    operation_id = "remove_music_info_from_music_list",
+    tag = "app",
+    security(("bearer_auth" = [])),
+    request_body = RequestBody,
+    responses(
+        (status = 200, description = "Remove music info from music list result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,
@@ -73,7 +89,7 @@ pub async fn handle(
                             ))),
                         );
                     }
-                    remove_music_info_from_music_list::repository::Error::Unknown(_) => {
+                    _ => {
                         return (
                             StatusCode::INTERNAL_SERVER_ERROR,
                             Json(UnitizedResponseBody::failed(None)),
@@ -86,12 +102,12 @@ pub async fn handle(
                         Json(UnitizedResponseBody::failed(Some("Permission denied".into()))),
                     );
                 }
-                remove_music_info_from_music_list::Error::TxError(_) =>{
+                _ => {
                     return (
                         StatusCode::INTERNAL_SERVER_ERROR,
                         Json(UnitizedResponseBody::failed(None)),
                     );
-                },
+                }
             }
         }
     }

@@ -3,8 +3,8 @@ pub mod repository {
     pub enum Error {
         #[error("Storage not found")]
         StorageNotFound,
-        #[error("Unknown error: {0}")]
-        Unknown(String),
+        #[error("Internal error: {0:#}")]
+        InternalError(#[from] anyhow::Error),
     }
 
     #[async_trait::async_trait]

@@ -1,5 +1,6 @@
 use crate::entity::auth::role;
 use crate::entity::auth::user;
+use anyhow::Context as _;
 use sea_orm::EntityTrait;
 use tml_application::usecase::auth::read_user_info;
 
@@ -27,9 +28,7 @@ impl read_user_info::repository::Trait for Repository {
             .find_with_related(role::Entity)
             .all(&self.db)
             .await
-            .map_err(|e| -> read_user_info::repository::Error {
-                read_user_info::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query user and related roles failed")?
             .into_iter()
             .next()
             .ok_or(read_user_info::repository::Error::UserNotFound)?;

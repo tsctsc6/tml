@@ -1,4 +1,5 @@
 use crate::{entity::app::music_list, tx_context::SeaOrmTxConnection};
+use anyhow::Context as _;
 use sea_orm::{EntityTrait, QuerySelect as _, sea_query::LockType};
 use tml_application::usecase::app::delete_music_list;
 
@@ -23,9 +24,7 @@ impl delete_music_list::repository::Trait for Repository {
         let result = music_list::Entity::delete_by_id(id)
             .exec(&tx_connection.tx)
             .await
-            .map_err(|e| -> delete_music_list::repository::Error {
-                delete_music_list::repository::Error::Unknown(e.to_string())
-            })?;
+            .context("Delete music_list failed")?;
         if result.rows_affected == 0 {
             Err(delete_music_list::repository::Error::MusicListNotFound)?;
         }
@@ -41,9 +40,7 @@ impl delete_music_list::repository::Trait for Repository {
             .lock(LockType::Update)
             .one(&tx_connection.tx)
             .await
-            .map_err(|e| -> delete_music_list::repository::Error {
-                delete_music_list::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query music_list failed")?
             .ok_or(delete_music_list::repository::Error::MusicListNotFound)?;
         Ok(music_list.user_id)
     }

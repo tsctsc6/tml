@@ -1,4 +1,5 @@
 use crate::entity::mgmt::job;
+use anyhow::Context as _;
 use sea_orm::EntityTrait;
 use tml_application::usecase::mgmt::read_job;
 
@@ -22,7 +23,7 @@ impl read_job::repository::Trait for Repository {
         let result = job::Entity::find_by_id(id)
             .one(&self.db)
             .await
-            .map_err(|e| read_job::repository::Error::Unknown(e.to_string()))?;
+            .context("Query job failed")?;
         match result {
             Some(job) => Ok(job.into()),
             None => Err(read_job::repository::Error::JobNotFound),

@@ -6,17 +6,30 @@ use tml_application::usecase::auth::login;
 use crate::AppState;
 use crate::endpoint::UnitizedResponseBody;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
+#[schema(as = LoginRequest)]
 pub struct RequestBody {
     pub username: String,
     pub password: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = LoginData)]
 pub struct Data {
     pub token: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/login",
+    operation_id = "login",
+    tag = "auth",
+    request_body = RequestBody,
+    responses(
+        (status = 200, description = "Login result", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,
@@ -55,11 +68,11 @@ pub async fn handle(
                     }
                 }
                 login::Error::PasswordHasherError(error) => {
-                    if let app_trait::password_hasher::Error::InvalidPassword = error {
+                    if let app_trait::password_hasher::Error::PasswordInvalid = error {
                         return (
                             StatusCode::OK,
                             Json(UnitizedResponseBody::failed(Some(
-                                "Invalid password".into(),
+                                "Password invalid".into(),
                             ))),
                         );
                     }

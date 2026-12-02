@@ -1,4 +1,5 @@
 use crate::entity::app::music_list;
+use anyhow::Context as _;
 use sea_orm::{ActiveModelTrait, ActiveValue::Set, SqlErr};
 use tml_application::usecase::app::create_music_list;
 
@@ -35,7 +36,7 @@ impl create_music_list::repository::Trait for Repository {
                     return Err(create_music_list::repository::Error::NameDuplication);
                 }
                 _ => {
-                    return Err(create_music_list::repository::Error::Unknown(e.to_string()));
+                    Err(e).context("Insert music_list failed")?
                 }
             },
         };

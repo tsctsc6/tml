@@ -5,18 +5,34 @@ use tml_domain::model::mgmt::job;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::ToSchema)]
+#[schema(as = CreateJobRequest)]
 pub struct RequestBody {
     pub job_type: String,
     pub job_args: Option<serde_json::Value>,
     pub description: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = CreateJobData)]
 pub struct Data {
     pub id: i64,
 }
 
+#[utoipa::path(
+    post,
+    path = "/create_job",
+    operation_id = "create_job",
+    tag = "mgmt",
+    security(("bearer_auth" = [])),
+    request_body = RequestBody,
+    responses(
+        (status = 200, description = "Create job result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,
@@ -85,14 +101,12 @@ pub async fn handle(
                         );
                     }
                 },
-                create_job::Error::RepositoryError(error) => match error {
-                    create_job::repository::Error::Unknown(_) => {
-                        return (
-                            StatusCode::INTERNAL_SERVER_ERROR,
-                            Json(UnitizedResponseBody::failed(None)),
-                        );
-                    }
-                },
+                _ => {
+                    return (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        Json(UnitizedResponseBody::failed(None)),
+                    );
+                }
             }
         }
     }

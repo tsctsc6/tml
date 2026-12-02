@@ -1,9 +1,9 @@
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("Password hashing error: {0}")]
-    HashingError(String),
-    #[error("Invalid password")]
-    InvalidPassword,
+    #[error("Password invalid")]
+    PasswordInvalid,
+    #[error("Internal error: {0:#}")]
+    InternalError(#[from] anyhow::Error),
 }
 
 pub trait Trait: Send + Sync + Clone + 'static {

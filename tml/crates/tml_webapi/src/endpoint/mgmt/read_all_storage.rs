@@ -4,25 +4,42 @@ use tml_application::usecase::mgmt::read_all_storage;
 
 use crate::{app_state::AppState, endpoint::UnitizedResponseBody, extractor::Claims};
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct QueryParams {
     pub page_index: Option<u64>,
     pub page_size: Option<u64>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = ReadAllStorageItem)]
 pub struct Item {
     pub id: i64,
     pub name: String,
     pub path: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = ReadAllStorageData)]
 pub struct Data {
     pub total: u64,
     pub items: Vec<Item>,
 }
 
+#[utoipa::path(
+    get,
+    path = "/read_all_storage",
+    operation_id = "read_all_storage",
+    tag = "mgmt",
+    security(("bearer_auth" = [])),
+    params(QueryParams),
+    responses(
+        (status = 200, description = "Read all storages result", body = UnitizedResponseBody<Data>),
+        (status = 401, description = "Unauthorized"),
+        (status = 403, description = "Forbidden", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,
@@ -65,15 +82,15 @@ pub async fn handle(
         Err(e) => {
             tracing::warn!("Error occurred: {}", e);
             match e {
-                read_all_storage::Error::RepositoryError(_) => (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(UnitizedResponseBody::failed(None)),
-                ),
                 read_all_storage::Error::PageSizeOutOfRange => (
                     StatusCode::OK,
                     Json(UnitizedResponseBody::failed(Some(
                         "Page size out of range".into(),
                     ))),
+                ),
+                _ => (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(UnitizedResponseBody::failed(None)),
                 ),
             }
         }

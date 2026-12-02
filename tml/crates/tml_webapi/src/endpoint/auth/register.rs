@@ -4,17 +4,30 @@ use tml_application::usecase::auth::register;
 
 use crate::{AppState, endpoint::UnitizedResponseBody};
 
-#[derive(Deserialize)]
+#[derive(Deserialize, utoipa::ToSchema)]
+#[schema(as = RegisterRequest)]
 pub struct RequestBody {
     pub username: String,
     pub password: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
+#[schema(as = RegisterData)]
 pub struct Data {
     pub id: i64,
 }
 
+#[utoipa::path(
+    post,
+    path = "/register",
+    operation_id = "register",
+    tag = "auth",
+    request_body = RequestBody,
+    responses(
+        (status = 200, description = "Register result", body = UnitizedResponseBody<Data>),
+        (status = 500, description = "Internal server error", body = UnitizedResponseBody<Data>),
+    )
+)]
 #[axum::debug_handler]
 pub async fn handle(
     State(state): State<AppState>,

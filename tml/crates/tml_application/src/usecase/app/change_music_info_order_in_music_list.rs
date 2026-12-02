@@ -1,3 +1,4 @@
+use anyhow::Context as _;
 use fractional_index::FractionalIndex;
 
 use crate::app_trait;
@@ -11,8 +12,8 @@ pub mod repository {
         MusicListNotFound,
         #[error("Music info not in music list")]
         MusicInfoNotInMusicList,
-        #[error("Unknown error: {0}")]
-        Unknown(String),
+        #[error("Internal error: {0:#}")]
+        InternalError(#[from] anyhow::Error),
     }
 
     #[async_trait::async_trait]
@@ -58,12 +59,12 @@ pub enum Error {
     RepositoryError(#[from] repository::Error),
     #[error("Permission denied")]
     PermissionDenied,
-    #[error("Decode error: {0}")]
-    DecodeError(String),
     #[error("Cannot reorder")]
     InvalidReorder,
     #[error("Transaction error: {0}")]
     TxError(#[from] app_trait::tx_context::Error),
+    #[error("Internal error: {0:#}")]
+    InternalError(#[from] anyhow::Error),
 }
 
 pub async fn handle<R, M>(
@@ -98,22 +99,22 @@ where
         (None, None) => FractionalIndex::default().as_bytes().to_vec(),
         (None, Some(next)) => {
             // the top, before next
-            let next_index =
-                FractionalIndex::from_bytes(next).map_err(|e| Error::DecodeError(e.to_string()))?;
+            let next_index = FractionalIndex::from_bytes(next)
+                .context("Parse next FractionalIndex order failed")?;
             FractionalIndex::new_before(&next_index).as_bytes().to_vec()
         }
         (Some(prev), None) => {
             // the last, after prev
-            let prev_index =
-                FractionalIndex::from_bytes(prev).map_err(|e| Error::DecodeError(e.to_string()))?;
+            let prev_index = FractionalIndex::from_bytes(prev)
+                .context("Parse prev FractionalIndex order failed")?;
             FractionalIndex::new_after(&prev_index).as_bytes().to_vec()
         }
         (Some(prev), Some(next)) => {
             // between prev and next
-            let prev_index =
-                FractionalIndex::from_bytes(prev).map_err(|e| Error::DecodeError(e.to_string()))?;
-            let next_index =
-                FractionalIndex::from_bytes(next).map_err(|e| Error::DecodeError(e.to_string()))?;
+            let prev_index = FractionalIndex::from_bytes(prev)
+                .context("Parse prev FractionalIndex order failed")?;
+            let next_index = FractionalIndex::from_bytes(next)
+                .context("Parse next FractionalIndex order failed")?;
             FractionalIndex::new_between(&prev_index, &next_index)
                 .ok_or(Error::InvalidReorder)?
                 .as_bytes()

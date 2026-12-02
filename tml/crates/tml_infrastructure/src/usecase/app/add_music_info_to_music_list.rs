@@ -2,6 +2,7 @@ use crate::{
     entity::app::{music_info_music_list, music_list},
     tx_context::SeaOrmTxConnection,
 };
+use anyhow::Context as _;
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, EntityTrait, Order, QueryFilter as _,
     QueryOrder as _, QuerySelect as _, SqlErr, sea_query::LockType,
@@ -32,7 +33,7 @@ impl add_music_info_to_music_list::repository::Trait for Repository {
             .lock(LockType::Update)
             .one(&tx_connection.tx)
             .await
-            .map_err(|e| add_music_info_to_music_list::repository::Error::Unknown(e.to_string()))?;
+            .context("Query last music info in music list failed")?;
         let last_order = last_entry.map(|x| x.order);
         match last_order {
             Some(o) => Ok(o),
@@ -74,14 +75,10 @@ impl add_music_info_to_music_list::repository::Trait for Repository {
                             add_music_info_to_music_list::repository::Error::MusicInfoNotFound,
                         );
                     }
-                    return Err(add_music_info_to_music_list::repository::Error::Unknown(
-                        e.to_string(),
-                    ));
+                    return Err(e).context("Insert new music info into music list failed")?;
                 }
                 _ => {
-                    return Err(add_music_info_to_music_list::repository::Error::Unknown(
-                        e.to_string(),
-                    ));
+                    return Err(e).context("Insert new music info into music list failed")?;
                 }
             },
         };
@@ -102,9 +99,7 @@ impl add_music_info_to_music_list::repository::Trait for Repository {
             .lock(LockType::Update)
             .one(&tx_connection.tx)
             .await
-            .map_err(|e| -> add_music_info_to_music_list::repository::Error {
-                add_music_info_to_music_list::repository::Error::Unknown(e.to_string())
-            })?
+            .context("Query music_list failed")?
             .ok_or(add_music_info_to_music_list::repository::Error::MusicListNotFound)?;
         Ok(music_list.user_id)
     }
