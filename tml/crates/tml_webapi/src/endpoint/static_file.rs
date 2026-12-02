@@ -5,7 +5,7 @@ use axum::{
 use rust_embed::Embed;
 
 #[derive(Embed)]
-#[folder = "fontend_dist/"] // fontend release
+#[folder = "frontend_dist/"] // frontend release, put in tml/crates/tml_webapi/frontend_dist/
 #[allow_missing = true]
 struct Asset;
 
