@@ -88,7 +88,7 @@ jobs:
           pnpm install
           pnpm build
           cd ..
-          mv tml-ui/dist tml/crates/tml_webapi/fontend_dist
+          mv tml-ui/dist tml/crates/tml_webapi/frontend_dist
           cd tml
           cargo build -r
           cd ..
