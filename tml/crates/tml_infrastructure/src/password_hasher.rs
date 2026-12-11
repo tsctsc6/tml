@@ -1,17 +1,12 @@
 use anyhow::Context as _;
-use argon2::{
-    Argon2, PasswordHash, PasswordHasher as _, PasswordVerifier,
-};
+use argon2::{Argon2, PasswordHash, PasswordHasher as _, PasswordVerifier};
 use tml_application::app_trait::password_hasher;
 
 #[derive(Clone)]
 pub struct PasswordHasher;
 
 impl password_hasher::Trait for PasswordHasher {
-    fn hash_password(
-        &self,
-        password: &str,
-    ) -> Result<String, password_hasher::Error> {
+    fn hash_password(&self, password: &str) -> Result<String, password_hasher::Error> {
         // Configurate Argon2id and use default arguments(m, t, p).
         let argon2 = Argon2::default();
 
@@ -29,7 +24,8 @@ impl password_hasher::Trait for PasswordHasher {
     ) -> Result<(), password_hasher::Error> {
         // Parse the PHC format string.
         // Algorithm, arguments(m, t, p) and salt are all included in the PHC string.
-        let parsed_hash = PasswordHash::new(stored_hash_string).context("Parse stored hash string failed")?;
+        let parsed_hash =
+            PasswordHash::new(stored_hash_string).context("Parse stored hash string failed")?;
 
         // Verify the input password.
         // Argon2::default() will be covered by parsed_hash.
@@ -38,9 +34,7 @@ impl password_hasher::Trait for PasswordHasher {
             Err(argon2::password_hash::Error::PasswordInvalid) => {
                 Err(password_hasher::Error::PasswordInvalid)
             }
-            Err(e) => {
-                Err(e).context("Verify password failed")?
-            }
+            Err(e) => Err(e).context("Verify password failed")?,
         }
     }
 }

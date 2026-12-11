@@ -95,7 +95,8 @@ where
         let default_index = FractionalIndex::default();
         default_index.as_bytes().to_vec()
     } else {
-        let last_index = FractionalIndex::from_bytes(last_order).context("Parse last FractionalIndex order Failed")?;
+        let last_index = FractionalIndex::from_bytes(last_order)
+            .context("Parse last FractionalIndex order Failed")?;
         let new_index = FractionalIndex::new_after(&last_index);
         new_index.as_bytes().to_vec()
     };

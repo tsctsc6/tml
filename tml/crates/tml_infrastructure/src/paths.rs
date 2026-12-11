@@ -49,9 +49,10 @@ impl AppDirs {
 
         // On Linux, use XDG_STATE_HOME for logs.
         #[cfg(target_os = "linux")]
-        let log_dir = proj_dirs.state_dir().map(PathBuf::from).unwrap_or_else(|| {
-            proj_dirs.data_local_dir().parent().unwrap().join("log")
-        });
+        let log_dir = proj_dirs
+            .state_dir()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| proj_dirs.data_local_dir().parent().unwrap().join("log"));
 
         // On macOS/Windows, use data_local_dir's parent + "/log" to avoid nesting under "data".
         #[cfg(not(target_os = "linux"))]

@@ -111,7 +111,9 @@ async fn main() -> ExitCode {
     let result = match &Arc::clone(&cli).command {
         command::Commands::Start => start(app_state).await,
         command::Commands::Manage { command } => manage(command, app_state).await,
-        command::Commands::ExportOpenapi { .. } => unreachable!("ExportOpenapi is handled before app initialization"),
+        command::Commands::ExportOpenapi { .. } => {
+            unreachable!("ExportOpenapi is handled before app initialization")
+        }
         command::Commands::Dir { .. } => unreachable!("Dir is handled before app initialization"),
     };
 

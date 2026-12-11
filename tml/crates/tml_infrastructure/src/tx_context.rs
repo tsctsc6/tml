@@ -23,11 +23,7 @@ impl TxManager for SeaOrmTxManager {
     type Tx = SeaOrmTxConnection;
 
     async fn begin(&self) -> Result<Self::Tx, Error> {
-        let tx = self
-            .db
-            .begin()
-            .await
-            .context("Begin transaction failed")?;
+        let tx = self.db.begin().await.context("Begin transaction failed")?;
         Ok(SeaOrmTxConnection { tx })
     }
 
@@ -69,10 +65,7 @@ impl TxManager for SeaOrmTxManager {
     }
 
     async fn commit(&self, tx: Self::Tx) -> Result<(), Error> {
-        tx.tx
-            .commit()
-            .await
-            .context("Commit transaction failed")?;
+        tx.tx.commit().await.context("Commit transaction failed")?;
         Ok(())
     }
 

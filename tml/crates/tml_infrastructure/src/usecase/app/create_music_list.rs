@@ -35,9 +35,7 @@ impl create_music_list::repository::Trait for Repository {
                 {
                     return Err(create_music_list::repository::Error::NameDuplication);
                 }
-                _ => {
-                    Err(e).context("Insert music_list failed")?
-                }
+                _ => Err(e).context("Insert music_list failed")?,
             },
         };
         Ok(new_music_list.into())

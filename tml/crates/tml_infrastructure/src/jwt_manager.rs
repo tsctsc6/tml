@@ -19,7 +19,10 @@ pub struct Config {
 }
 
 impl JwtManager {
-    pub fn try_new(secret: impl Into<String>, exp_in_seconds: u64) -> Result<Self, jwt_manager::Error> {
+    pub fn try_new(
+        secret: impl Into<String>,
+        exp_in_seconds: u64,
+    ) -> Result<Self, jwt_manager::Error> {
         let secret = secret.into();
         let secret_bytes = secret.as_ref();
         let encoding_key =
@@ -54,8 +57,9 @@ impl jwt_manager::Trait for JwtManager {
     }
 
     fn verify_token(&self, token: &str) -> Result<jwt_manager::Claims, jwt_manager::Error> {
-        let token_data = decode::<jwt_manager::Claims>(token, &self.config.decoding_key, &Validation::default())
-            .context("Verify jwt failed")?;
+        let token_data =
+            decode::<jwt_manager::Claims>(token, &self.config.decoding_key, &Validation::default())
+                .context("Verify jwt failed")?;
         Ok(token_data.claims)
     }
 }
