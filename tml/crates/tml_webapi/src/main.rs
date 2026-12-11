@@ -13,6 +13,7 @@ use std::{path::Path, process::ExitCode, sync::Arc, time::Duration};
 use clap::Parser;
 use moka::future::Cache;
 use sea_orm::Database;
+use tml_infrastructure::paths::AppDirs;
 use tml_migration::MigratorTrait;
 
 use crate::{app_state::AppState, command::Cli};
@@ -21,13 +22,21 @@ use crate::{app_state::AppState, command::Cli};
 async fn main() -> ExitCode {
     let cli = Arc::new(Cli::parse());
 
-    // If the command is ExportOpenapi, handle it immediately and exit,
-    // without initializing the rest of the application.
-    if let command::Commands::ExportOpenapi { output } = &cli.command {
-        return export_openapi(output);
+    // Resolve application directories based on build mode.
+    let app_dirs = AppDirs::resolve();
+    if let Err(e) = app_dirs.create_all() {
+        eprintln!("Failed to create application directories: {}", e);
+        return ExitCode::FAILURE;
     }
 
-    let app_config = match config::init_config() {
+    // Commands that don't need full app initialization.
+    match &cli.command {
+        command::Commands::ExportOpenapi { output } => return export_openapi(output),
+        command::Commands::Dir { dir } => return print_dir(dir, &app_dirs),
+        _ => {}
+    }
+
+    let app_config = match config::init_config(&app_dirs) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("{}", e);
@@ -36,7 +45,7 @@ async fn main() -> ExitCode {
     };
     let app_config = Arc::new(app_config);
 
-    match logger::init_logger(&app_config.log_level) {
+    match logger::init_logger(&app_config.log_level, &app_dirs) {
         Ok(_) => {}
         Err(e) => {
             eprintln!("{}", e);
@@ -89,6 +98,7 @@ async fn main() -> ExitCode {
 
     let app_state = AppState {
         app_config: Arc::clone(&app_config),
+        app_dirs,
         cli: Arc::clone(&cli),
         password_hasher: tml_infrastructure::password_hasher::PasswordHasher,
         jwt_manager,
@@ -101,7 +111,8 @@ async fn main() -> ExitCode {
     let result = match &Arc::clone(&cli).command {
         command::Commands::Start => start(app_state).await,
         command::Commands::Manage { command } => manage(command, app_state).await,
-        command::Commands::ExportOpenapi { output } => export_openapi(output),
+        command::Commands::ExportOpenapi { .. } => unreachable!("ExportOpenapi is handled before app initialization"),
+        command::Commands::Dir { .. } => unreachable!("Dir is handled before app initialization"),
     };
 
     return result;
@@ -167,5 +178,16 @@ fn export_openapi(output: &Path) -> ExitCode {
         eprintln!("Failed to write OpenAPI file {}: {}", output.display(), e);
         return ExitCode::FAILURE;
     }
+    ExitCode::SUCCESS
+}
+
+fn print_dir(dir: &command::AppDir, app_dirs: &AppDirs) -> ExitCode {
+    let path = match dir {
+        command::AppDir::Config => &app_dirs.config_dir,
+        command::AppDir::Data => &app_dirs.data_dir,
+        command::AppDir::Cache => &app_dirs.cache_dir,
+        command::AppDir::Log => &app_dirs.log_dir,
+    };
+    println!("{}", path.display());
     ExitCode::SUCCESS
 }

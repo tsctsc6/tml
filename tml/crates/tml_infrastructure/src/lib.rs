@@ -4,6 +4,7 @@ pub mod job_handler;
 pub mod jwt_manager;
 pub mod music_info_provider;
 pub mod password_hasher;
+pub mod paths;
 pub mod search_engine;
 pub mod tx_context;
 pub mod usecase;

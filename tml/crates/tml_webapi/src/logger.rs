@@ -3,6 +3,7 @@ use std::sync::OnceLock;
 use thiserror::Error;
 use time::OffsetDateTime;
 use time::macros::format_description;
+use tml_infrastructure::paths::AppDirs;
 use tracing::Event;
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
@@ -23,12 +24,12 @@ pub enum Error {
 }
 
 /// Initializes the logger with both console and file outputs, using a rolling file appender.
-pub fn init_logger(log_level: &str) -> Result<(), Error> {
+pub fn init_logger(log_level: &str, app_dirs: &AppDirs) -> Result<(), Error> {
     let file_appender = RollingFileAppender::builder()
         .rotation(Rotation::DAILY)
         .filename_suffix("log")
         .max_log_files(7)
-        .build("logs")?;
+        .build(&app_dirs.log_dir)?;
 
     let (non_blocking_appender, guard) = tracing_appender::non_blocking(file_appender);
 

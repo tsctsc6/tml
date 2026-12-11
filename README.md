@@ -9,15 +9,49 @@ Dependencies:
 - Database: Postgres 18
 - Meilisearch
 
-Before start tml, you need to create an empty database, and write the config.toml file(you can refer to config_example.toml).
+Before start tml, you need to create an empty database, and write the config.toml file(you can refer to config.example.toml).
 
-Initialize an administrator account:
+### Application directories (XDG)
+
+TML follows the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/) on Linux, and the platform-native conventions on macOS and Windows.
+
+| Directory | Purpose |
+| :--: | :--: |
+| `config` | Configuration files (`config.toml`) |
+| `data` | Persistent data (database files, caches that should survive restarts) |
+| `cache` | Ephemeral cache (can be safely deleted at any time) |
+| `log` | Daily rolling log files |
+
+**Debug builds** use portable mode: all directories are placed under a `runtime_data/` folder relative to the current working directory.
+
+**Release builds** use standard XDG/platform paths:
+
+| Platform | Base path |
+| :--: | :--: |
+| Linux | `~/.config/tsctsc6/tml/`, `~/.local/share/tsctsc6/tml/`, `~/.cache/tsctsc6/tml/` |
+| macOS | `~/Library/Application Support/tsctsc6/tml/`, `~/Library/Caches/tsctsc6/tml/` |
+| Windows | `%APPDATA%\tsctsc6\tml\`, `%LOCALAPPDATA%\tsctsc6\tml\` |
+
+You can query any directory path at runtime:
+
+```shell
+tml_webapi dir config   # Print config directory path
+tml_webapi dir data     # Print data directory path
+tml_webapi dir cache    # Print cache directory path
+tml_webapi dir log      # Print log directory path
+```
+
+The `config.toml` file is looked up in the config directory first, then falls back to the current working directory.
+
+### Initialize an administrator account
 
 ```shell
 tml_webapi manage init-admin -u <username>
 ```
 
 Then enter password.
+
+### Manage your music
 
 Visit <listening_address> in browser, login, and you can manage normal users.
 

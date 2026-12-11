@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -24,6 +24,12 @@ pub enum Commands {
         #[arg(short, long, default_value = "openapi.json")]
         output: PathBuf,
     },
+    /// Print the path of an application directory
+    Dir {
+        /// Which directory to print
+        #[arg(value_enum)]
+        dir: AppDir,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -38,4 +44,16 @@ pub enum ManageCommands {
         #[arg(short, long)]
         username: String,
     },
+}
+
+#[derive(ValueEnum, Debug, Clone)]
+pub enum AppDir {
+    /// Configuration directory
+    Config,
+    /// Data directory
+    Data,
+    /// Cache directory
+    Cache,
+    /// Log directory
+    Log,
 }
